@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import secrets
 import time
 import webbrowser
 from threading import Thread
@@ -25,6 +26,24 @@ def seed_if_empty(path):
         store.save(dataset["id"], result, engine, rows)
 
 
+def open_home(server, port):
+    """Open the landing page on this server, even with an existing dashboard tab."""
+    while not server.started:
+        if server.should_exit:
+            return
+        time.sleep(0.1)
+    # Give each startup a distinct document URL. The hash selects the React
+    # home route, while the query forces a fresh request for this build.
+    url = f"http://127.0.0.1:{port}/?start={secrets.token_hex(4)}#home"
+    print(f"Open landing page: {url}", flush=True)
+    try:
+        if webbrowser.open_new_tab(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    print("Paste the landing page link above into your browser.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -33,7 +52,9 @@ def main():
         help="Generate and train demo data only when there are no datasets",
     )
     parser.add_argument(
-        "--open", action="store_true", help="Open the StockCast home page in your default browser"
+        "--open",
+        action="store_true",
+        help="Open the StockCast home page in your default browser",
     )
     args = parser.parse_args()
     path = os.getenv("STOCKCAST_DB", "data/stockcast.db")
@@ -43,15 +64,7 @@ def main():
     host = os.getenv("STOCKCAST_HOST", "127.0.0.1")
     server = uvicorn.Server(uvicorn.Config(create_app(path), host=host, port=port))
     if args.open:
-
-        def launch():
-            for _ in range(300):
-                if server.started:
-                    webbrowser.open(f"http://127.0.0.1:{port}/")
-                    return
-                time.sleep(0.1)
-
-        Thread(target=launch, daemon=True).start()
+        Thread(target=open_home, args=(server, port), daemon=True).start()
     server.run()
 
 
