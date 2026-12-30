@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.0.2
+httpx2==2.18.4
+playwright==1.62.0
+PyYAML==6.0.3
